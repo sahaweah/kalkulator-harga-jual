@@ -59,3 +59,42 @@
 .btn-copy:hover {
   opacity: 0.92;
 }
+.breakdown-title {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  margin: 12px 0 6px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.row-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  font-size: 0.85rem;
+  color: var(--muted);
+  padding: 8px 0;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.row-item strong {
+  flex-shrink: 0;
+  color: var(--text);
+  font-weight: 700;
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.row-item:last-of-type {
+  border-bottom: none;
+  border-top: 1.5px solid #cbd5e1;
+  margin-top: 4px;
+  padding-top: 10px;
+  color: var(--text);
+  font-weight: 700;
+}
