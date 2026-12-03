@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kalkulator Harga Jual Shopee Lengkap</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="card header-card">
+      <h1>Kalkulator Harga Jual Shopee</h1>
+      <p class="subtitle">Hitung harga jual ideal, harga coret, potongan program, iklan, hingga batas aman ROAS.</p>
+    </header>
+
+    <form id="calcForm">
+      <!-- 1. Preset Toko -->
+      <section class="card">
+        <div class="section-title">1. Preset Tarif Dasar Toko</div>
+        <div class="form-group no-margin">
+          <label for="storePreset">Pilih Status Toko</label>
+          <select id="storePreset">
+            <option value="custom">Custom (Isi Manual Sendiri)</option>
+            <option value="nonstar_new">Non-Star (&le; 50 pesanan pertama - Admin 0%)</option>
+            <option value="nonstar" selected>Non-Star Reguler (Estimasi Admin 6.5%)</option>
+            <option value="star">Star / Star+ Seller (Estimasi Admin 7.5%)</option>
+            <option value="mall">Shopee Mall (Estimasi Admin 8.5%)</option>
+          </select>
+
+          <div id="customAdminWrapper" class="custom-box" style="display: none;">
+            <label for="customAdminInput">Masukkan Tarif Admin Manual (%)</label>
+            <input type="number" id="customAdminInput" min="0" max="99" step="0.1" value="6.5" placeholder="Contoh: 5.5" />
+            <div class="hint">Otomatis mengisi kolom Biaya Administrasi di bagian 3.</div>
+          </div>
+
+          <div class="hint">Angka persen tetap bisa diubah manual sesuai kategori produk Anda.</div>
+        </div>
+      </section>
+
+      <!-- 2. Modal & Target Rupiah -->
+      <section class="card">
+        <div class="section-title">2. Modal, Operasional &amp; Target (Rp)</div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label for="hpp">Modal Produk / HPP (Rp) *</label>
+            <input type="number" id="hpp" min="0" step="100" placeholder="Contoh: 50000" required />
+          </div>
+
+          <div class="form-group">
+            <label for="packing">Biaya Packing / Ops (Rp)</label>
+            <input type="number" id="packing" min="0" step="100" value="2000" />
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group no-margin">
+            <label for="profit">Target Untung Bersih (Rp)</label>
+            <input type="number" id="profit" min="0" step="100" value="15000" />
+          </div>
+
+          <div class="form-group no-margin">
+            <label for="voucherRp">Voucher Toko (Rp)</label>
+            <input type="number" id="voucherRp" min="0" step="100" value="0" />
+            <div class="hint">Diskon nominal toko per produk</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Potongan Platform Shopee -->
+      <section class="card">
+        <div class="section-title">3. Potongan Biaya Shopee (%)</div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label for="adminPct">Biaya Administrasi (%)</label>
+            <input type="number" id="adminPct" min="0" max="99" step="0.1" value="6.5" />
+            <div class="hint">Kategori A–E (umumnya 4%–8.5%)</div>
+          </div>
+
+          <div class="form-group">
+            <label for="cashbackPct">Cashback / Promo XTRA (%)</label>
+            <input type="number" id="cashbackPct" min="0" max="99" step="0.1" value="0" />
+            <div class="hint">Isi 0 jika tidak ikut program</div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label for="goPct">Gratis Ongkir XTRA (%)</label>
+            <input type="number" id="goPct" min="0" max="99" step="0.1" value="4" />
+            <div class="hint">Umumnya 4% – 5.5%</div>
+          </div>
+
+          <div class="form-group">
+            <label for="goCap">Maks. Potongan GO XTRA (Rp)</label>
+            <input type="number" id="goCap" min="0" step="1000" value="10000" />
+            <div class="hint">Isi 0 jika tanpa batas maksimal</div>
+          </div>
+        </div>
+
+        <div class="form-group no-margin">
+          <label for="paymentPct">Biaya Layanan Pembayaran / Kartu Kredit (%)</label>
+          <input type="number" id="paymentPct" min="0" max="99" step="0.1" value="0" />
+          <div class="hint">Opsional, misal 1.5% – 2% jika dibebankan ke penjual</div>
+        </div>
+      </section>
+
+      <!-- 4. Pemasaran & Harga Coret -->
+      <section class="card">
+        <div class="section-title">4. Iklan, Affiliate &amp; Harga Coret</div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label for="adsPct">Budget Iklan Shopee (%)</label>
+            <input type="number" id="adsPct" min="0" max="99" step="0.1" value="0" />
+            <div class="hint">Alokasi biaya iklan per penjualan</div>
+          </div>
+
+          <div class="form-group">
+            <label for="affiliatePct">Komisi Affiliate / AMS (%)</label>
+            <input type="number" id="affiliatePct" min="0" max="99" step="0.1" value="0" />
+            <div class="hint">Komisi kreator yang mempromosikan</div>
+          </div>
+        </div>
+
+        <div class="form-group no-margin">
+          <label for="discountPct">Simulasi Diskon / Harga Coret (%)</label>
+          <input type="number" id="discountPct" min="0" max="95" step="1" value="0" />
+          <div class="hint">Contoh: isi 20 jika ingin tampilkan diskon 20% di toko</div>
+        </div>
+      </section>
+
+      <div class="btn-row sticky-actions">
+        <button type="submit" class="btn-primary">Hitung Harga Jual</button>
+        <button type="button" class="btn-reset" id="resetBtn">Reset</button>
+      </div>
+    </form>
+
+    <!-- Hasil Perhitungan -->
+    <section id="resultBox" class="card result-box" aria-live="polite"></section>
+
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
