@@ -183,11 +183,44 @@
       <div id="reverseResult" class="result-box" aria-live="polite" style="margin-top: 14px;"></div>
     </section>
 
-    <!-- Informasi SEO Tambahan -->
+    <!-- Simpan Preset Produk di Browser -->
     <section class="card">
-      <div class="section-title">Tentang Kalkulator Harga Jual Shopee</div>
+      <div class="section-title">Simpan Preset Produk (Tersimpan di Browser)</div>
+      <div class="hint" style="margin-bottom: 10px;">
+        Simpan setelan HPP dan biaya produk Anda di perangkat ini agar tidak perlu mengetik ulang saat ingin mengecek harga lagi.
+      </div>
+
+      <div class="form-group">
+        <label for="presetName">Nama Produk / Catatan Singkat</label>
+        <input
+          type="text"
+          id="presetName"
+          maxlength="50"
+          placeholder="Contoh: Kaos Polos 30s"
+          style="width: 100%; padding: 12px 13px; font-size: 0.96rem; font-weight: 500; border: 1.5px solid var(--border-strong); border-radius: 12px; background: #f8fafc; color: var(--text);"
+        />
+      </div>
+
+      <button type="button" id="btnSavePreset" class="btn-copy" style="margin-top: 0;">Simpan Setelan Produk Ini</button>
+      <div id="presetFeedback" class="hint" style="margin-top: 8px;"></div>
+
+      <div id="savedPresetsContainer" style="margin-top: 12px;"></div>
+    </section>
+
+    <!-- Panduan Singkat & FAQ SEO -->
+    <section class="card">
+      <div class="section-title">Panduan &amp; Pertanyaan Umum Penjual Shopee</div>
+      <div class="hint" style="margin-bottom: 8px;">
+        <strong>Apa itu BE ROAS (Break-Even ROAS)?</strong><br />
+        BE ROAS adalah batas minimal rasio omzet dibanding biaya iklan agar penjualan tidak rugi. Jika ROAS iklan di atas angka BE ROAS, produk masih menghasilkan untung bersih.
+      </div>
+      <div class="hint" style="margin-bottom: 8px;">
+        <strong>Mengapa harga jual tidak cukup hanya HPP + Untung?</strong><br />
+        Potongan Shopee seperti biaya administrasi, Gratis Ongkir XTRA, Cashback XTRA, dan komisi affiliate dihitung dari harga jual (atau harga setelah diskon), sehingga memakai rumus <em>reverse markup</em> menjaga target untung bersih tetap utuh.
+      </div>
       <div class="hint">
-        Alat ini membantu penjual online memperkirakan harga jual ideal dengan memperhitungkan HPP, biaya packing, target keuntungan bersih, voucher toko, potongan biaya admin, program Cashback/Gratis Ongkir XTRA, biaya pembayaran, budget iklan, komisi affiliate, serta batas aman ROAS.
+        <strong>Bagaimana cara kerja Maks. Potongan GO XTRA?</strong><br />
+        Jika persentase Gratis Ongkir XTRA dikali harga jual melebihi batas maksimal rupiah (misalnya Rp 10.000 per produk), potongan otomatis dikunci pada batas maksimal tersebut.
       </div>
     </section>
   </div>
