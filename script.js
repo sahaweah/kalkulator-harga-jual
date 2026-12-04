@@ -15,6 +15,13 @@ document.addEventListener("DOMContentLoaded", function () {
   const btnReverseCalc = document.getElementById("btnReverseCalc");
   const reverseResult = document.getElementById("reverseResult");
 
+  const presetNameInput = document.getElementById("presetName");
+  const btnSavePreset = document.getElementById("btnSavePreset");
+  const presetFeedback = document.getElementById("presetFeedback");
+  const savedPresetsContainer = document.getElementById("savedPresetsContainer");
+
+  const STORAGE_KEY = "shopee_calc_presets_v1";
+
   const PRESET_ADMIN = {
     nonstar_new: 0,
     nonstar: 6.5,
@@ -32,6 +39,15 @@ document.addEventListener("DOMContentLoaded", function () {
   function formatRp(amount) {
     const rounded = Math.round(amount);
     return "Rp " + rounded.toLocaleString("id-ID");
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#039;");
   }
 
   function hitungHargaIdeal(params) {
@@ -188,10 +204,8 @@ document.addEventListener("DOMContentLoaded", function () {
       goCap: 0
     };
     const skenarioTanpa = hitungHargaIdeal(paramsTanpaXtra);
-
     const selisihHarga = skenarioIkut.hargaJual - skenarioTanpa.hargaJual;
 
-    // Simulasi jika harga jual disamakan memakai harga ideal "Ikut XTRA"
     const untungJikaSamakanHargaIkut = hitungUntungDariHarga(skenarioIkut.hargaJual, paramsTanpaXtra);
     const ekstraUntungJikaHargaDisamakan =
       untungJikaSamakanHargaIkut.untungBersih - skenarioIkut.labaBersihAktual;
@@ -236,6 +250,192 @@ document.addEventListener("DOMContentLoaded", function () {
         <strong>${ekstraUntungJikaHargaDisamakan >= 0 ? "+" : ""}${formatRp(ekstraUntungJikaHargaDisamakan)}</strong>
       </div>
     `;
+  }
+
+  // --- Fitur Simpan Preset Produk di localStorage ---
+  function bacaDaftarPreset() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (err) {
+      return [];
+    }
+  }
+
+  function simpanDaftarPreset(list) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+      return true;
+    } catch (err) {
+      return false;
+    }
+  }
+
+  function terapkanPresetKeForm(item) {
+    if (!item || !item.fields) return;
+    const f = item.fields;
+
+    if (f.storePreset) {
+      storePreset.value = f.storePreset;
+      customAdminWrapper.style.display = f.storePreset === "custom" ? "block" : "none";
+    }
+    if (f.customAdminInput !== undefined) customAdminInput.value = f.customAdminInput;
+
+    const fieldIds = [
+      "hpp",
+      "packing",
+      "profit",
+      "voucherRp",
+      "adminPct",
+      "cashbackPct",
+      "goPct",
+      "goCap",
+      "paymentPct",
+      "adsPct",
+      "affiliatePct",
+      "discountPct",
+      "actualPrice"
+    ];
+
+    fieldIds.forEach(function (id) {
+      const el = document.getElementById(id);
+      if (el && f[id] !== undefined) {
+        el.value = f[id];
+      }
+    });
+
+    if (presetFeedback) {
+      presetFeedback.textContent = `Setelan "${item.name}" berhasil dimuat. Tekan "Hitung Harga Jual" untuk melihat hasil.`;
+    }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function renderDaftarPreset() {
+    if (!savedPresetsContainer) return;
+    const list = bacaDaftarPreset();
+
+    if (list.length === 0) {
+      savedPresetsContainer.innerHTML = `<div class="hint">Belum ada preset produk yang tersimpan di browser ini.</div>`;
+      return;
+    }
+
+    savedPresetsContainer.innerHTML = `
+      <div class="breakdown-title">Daftar Produk Tersimpan (${list.length})</div>
+      ${list
+        .map(function (item, idx) {
+          const hppVal = parseFloat(item.fields && item.fields.hpp) || 0;
+          const profitVal = parseFloat(item.fields && item.fields.profit) || 0;
+          return `
+            <div class="row-item" style="align-items: center;">
+              <div style="min-width: 0; flex: 1;">
+                <div style="font-weight: 700; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                  ${escapeHtml(item.name)}
+                </div>
+                <div class="hint" style="margin-top: 2px;">
+                  HPP ${formatRp(hppVal)} · Target ${formatRp(profitVal)}
+                </div>
+              </div>
+              <div style="display: flex; gap: 6px; flex-shrink: 0;">
+                <button
+                  type="button"
+                  data-action="load"
+                  data-index="${idx}"
+                  style="padding: 7px 11px; font-size: 0.78rem; border-radius: 10px; background: var(--accent-soft); color: var(--accent-dark); border: 1px solid #fdba74;"
+                >
+                  Muat
+                </button>
+                <button
+                  type="button"
+                  data-action="delete"
+                  data-index="${idx}"
+                  style="padding: 7px 10px; font-size: 0.78rem; border-radius: 10px; background: #fee2e2; color: #b91c1c;"
+                >
+                  Hapus
+                </button>
+              </div>
+            </div>
+          `;
+        })
+        .join("")}
+    `;
+  }
+
+  if (btnSavePreset) {
+    btnSavePreset.addEventListener("click", function () {
+      const hpp = getNum("hpp");
+      if (hpp <= 0) {
+        if (presetFeedback) {
+          presetFeedback.textContent = "Isi Modal Produk / HPP terlebih dahulu sebelum menyimpan preset.";
+        }
+        return;
+      }
+
+      const rawName = presetNameInput ? presetNameInput.value.trim() : "";
+      const nama = rawName || `Produk (HPP ${formatRp(hpp)})`;
+
+      const fields = {
+        storePreset: storePreset.value,
+        customAdminInput: customAdminInput.value,
+        hpp: document.getElementById("hpp").value,
+        packing: document.getElementById("packing").value,
+        profit: document.getElementById("profit").value,
+        voucherRp: document.getElementById("voucherRp").value,
+        adminPct: document.getElementById("adminPct").value,
+        cashbackPct: document.getElementById("cashbackPct").value,
+        goPct: document.getElementById("goPct").value,
+        goCap: document.getElementById("goCap").value,
+        paymentPct: document.getElementById("paymentPct").value,
+        adsPct: document.getElementById("adsPct").value,
+        affiliatePct: document.getElementById("affiliatePct").value,
+        discountPct: document.getElementById("discountPct").value,
+        actualPrice: actualPriceInput ? actualPriceInput.value : ""
+      };
+
+      const list = bacaDaftarPreset();
+      const existingIdx = list.findIndex(
+        (item) => item.name.toLowerCase() === nama.toLowerCase()
+      );
+
+      if (existingIdx >= 0) {
+        list[existingIdx] = { name: nama, fields, updatedAt: Date.now() };
+      } else {
+        list.unshift({ name: nama, fields, updatedAt: Date.now() });
+        if (list.length > 20) list.pop();
+      }
+
+      const ok = simpanDaftarPreset(list);
+      if (presetFeedback) {
+        presetFeedback.textContent = ok
+          ? `Setelan "${nama}" berhasil disimpan di browser.`
+          : "Gagal menyimpan ke penyimpanan browser.";
+      }
+      if (presetNameInput) presetNameInput.value = "";
+      renderDaftarPreset();
+    });
+  }
+
+  if (savedPresetsContainer) {
+    savedPresetsContainer.addEventListener("click", function (e) {
+      const btn = e.target.closest("button[data-action]");
+      if (!btn) return;
+      const action = btn.getAttribute("data-action");
+      const index = parseInt(btn.getAttribute("data-index"), 10);
+      const list = bacaDaftarPreset();
+      if (!Number.isInteger(index) || !list[index]) return;
+
+      if (action === "load") {
+        terapkanPresetKeForm(list[index]);
+      } else if (action === "delete") {
+        const deletedName = list[index].name;
+        list.splice(index, 1);
+        simpanDaftarPreset(list);
+        renderDaftarPreset();
+        if (presetFeedback) {
+          presetFeedback.textContent = `Preset "${deletedName}" dihapus.`;
+        }
+      }
+    });
   }
 
   // Atur preset tarif admin toko
@@ -362,7 +562,6 @@ document.addEventListener("DOMContentLoaded", function () {
       actualPriceInput.value = Math.round(hargaJual);
     }
 
-    // Perbarui perbandingan skenario XTRA otomatis bila sebelumnya sudah dibuka
     if (compareResult && compareResult.style.display === "block") {
       renderPerbandinganXtra(params);
     }
@@ -449,4 +648,7 @@ document.addEventListener("DOMContentLoaded", function () {
     reverseResult.style.display = "none";
     reverseResult.innerHTML = "";
   });
+
+  // Render daftar preset tersimpan saat halaman dibuka
+  renderDaftarPreset();
 });
