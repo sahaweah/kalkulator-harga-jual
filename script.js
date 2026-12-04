@@ -8,6 +8,9 @@ document.addEventListener("DOMContentLoaded", function () {
   const customAdminInput = document.getElementById("customAdminInput");
   const adminPctInput = document.getElementById("adminPct");
 
+  const btnCompareXtra = document.getElementById("btnCompareXtra");
+  const compareResult = document.getElementById("compareResult");
+
   const actualPriceInput = document.getElementById("actualPrice");
   const btnReverseCalc = document.getElementById("btnReverseCalc");
   const reverseResult = document.getElementById("reverseResult");
@@ -31,6 +34,210 @@ document.addEventListener("DOMContentLoaded", function () {
     return "Rp " + rounded.toLocaleString("id-ID");
   }
 
+  function hitungHargaIdeal(params) {
+    const {
+      hpp,
+      packing,
+      profit,
+      voucherRp,
+      adminPct,
+      cashbackPct,
+      goPct,
+      goCap,
+      paymentPct,
+      adsPct,
+      affiliatePct
+    } = params;
+
+    const totalBiayaTetap = hpp + packing + profit + voucherRp;
+    const totalPctDenganGo = adminPct + cashbackPct + goPct + paymentPct + adsPct + affiliatePct;
+    const totalPctTanpaGo = adminPct + cashbackPct + paymentPct + adsPct + affiliatePct;
+
+    if (totalPctDenganGo >= 0.99 || totalPctTanpaGo >= 0.99) {
+      return { error: "Total persentase potongan tidak boleh mencapai atau melebihi 99%." };
+    }
+
+    let hargaJual = totalBiayaTetap / (1 - totalPctDenganGo);
+    if (goCap > 0 && hargaJual * goPct > goCap) {
+      hargaJual = (totalBiayaTetap + goCap) / (1 - totalPctTanpaGo);
+    }
+
+    const biayaAdmin = hargaJual * adminPct;
+    const biayaCashback = hargaJual * cashbackPct;
+    const potonganGoRaw = hargaJual * goPct;
+    const biayaGo = goCap > 0 ? Math.min(potonganGoRaw, goCap) : potonganGoRaw;
+    const biayaPayment = hargaJual * paymentPct;
+    const biayaAds = hargaJual * adsPct;
+    const biayaAffiliate = hargaJual * affiliatePct;
+
+    const totalPotonganShopee = biayaAdmin + biayaCashback + biayaGo + biayaPayment;
+    const totalPemasaran = biayaAds + biayaAffiliate;
+    const labaBersihAktual =
+      hargaJual - hpp - packing - voucherRp - totalPotonganShopee - totalPemasaran;
+
+    const marginPersen = hargaJual > 0 ? (labaBersihAktual / hargaJual) * 100 : 0;
+    const kontribusiSebelumAds =
+      hargaJual - hpp - packing - voucherRp - totalPotonganShopee - biayaAffiliate;
+    const beRoas =
+      kontribusiSebelumAds > 0 ? (hargaJual / kontribusiSebelumAds).toFixed(2) : null;
+
+    return {
+      hargaJual,
+      biayaAdmin,
+      biayaCashback,
+      biayaGo,
+      biayaPayment,
+      biayaAds,
+      biayaAffiliate,
+      totalPotonganShopee,
+      totalPemasaran,
+      labaBersihAktual,
+      marginPersen,
+      beRoas
+    };
+  }
+
+  function hitungUntungDariHarga(hargaJual, params) {
+    const {
+      hpp,
+      packing,
+      voucherRp,
+      adminPct,
+      cashbackPct,
+      goPct,
+      goCap,
+      paymentPct,
+      adsPct,
+      affiliatePct
+    } = params;
+
+    const biayaAdmin = hargaJual * adminPct;
+    const biayaCashback = hargaJual * cashbackPct;
+    const potonganGoRaw = hargaJual * goPct;
+    const biayaGo = goCap > 0 ? Math.min(potonganGoRaw, goCap) : potonganGoRaw;
+    const biayaPayment = hargaJual * paymentPct;
+    const biayaAds = hargaJual * adsPct;
+    const biayaAffiliate = hargaJual * affiliatePct;
+
+    const totalPotonganSemua =
+      biayaAdmin + biayaCashback + biayaGo + biayaPayment + biayaAds + biayaAffiliate;
+
+    const untungBersih = hargaJual - hpp - packing - voucherRp - totalPotonganSemua;
+    const marginPersen = hargaJual > 0 ? (untungBersih / hargaJual) * 100 : 0;
+    const kontribusiSebelumAds =
+      hargaJual -
+      hpp -
+      packing -
+      voucherRp -
+      (biayaAdmin + biayaCashback + biayaGo + biayaPayment + biayaAffiliate);
+    const beRoas =
+      kontribusiSebelumAds > 0 ? (hargaJual / kontribusiSebelumAds).toFixed(2) : null;
+
+    return {
+      biayaAdmin,
+      biayaCashback,
+      biayaGo,
+      biayaPayment,
+      biayaAds,
+      biayaAffiliate,
+      untungBersih,
+      marginPersen,
+      beRoas
+    };
+  }
+
+  function ambilInputSaatIni() {
+    return {
+      hpp: getNum("hpp"),
+      packing: getNum("packing"),
+      profit: getNum("profit"),
+      voucherRp: getNum("voucherRp"),
+      adminPct: getNum("adminPct") / 100,
+      cashbackPct: getNum("cashbackPct") / 100,
+      goPct: getNum("goPct") / 100,
+      goCap: getNum("goCap"),
+      paymentPct: getNum("paymentPct") / 100,
+      adsPct: getNum("adsPct") / 100,
+      affiliatePct: getNum("affiliatePct") / 100,
+      discountPct: getNum("discountPct") / 100
+    };
+  }
+
+  function renderPerbandinganXtra(params) {
+    if (!compareResult) return;
+
+    if (params.hpp <= 0) {
+      compareResult.style.display = "block";
+      compareResult.classList.add("error");
+      compareResult.innerHTML = `<div class="hint">Masukkan Modal Produk / HPP terlebih dahulu (lebih dari Rp 0).</div>`;
+      return;
+    }
+
+    const skenarioIkut = hitungHargaIdeal(params);
+    if (skenarioIkut.error) {
+      compareResult.style.display = "block";
+      compareResult.classList.add("error");
+      compareResult.innerHTML = `<div class="hint">${skenarioIkut.error}</div>`;
+      return;
+    }
+
+    const paramsTanpaXtra = {
+      ...params,
+      cashbackPct: 0,
+      goPct: 0,
+      goCap: 0
+    };
+    const skenarioTanpa = hitungHargaIdeal(paramsTanpaXtra);
+
+    const selisihHarga = skenarioIkut.hargaJual - skenarioTanpa.hargaJual;
+
+    // Simulasi jika harga jual disamakan memakai harga ideal "Ikut XTRA"
+    const untungJikaSamakanHargaIkut = hitungUntungDariHarga(skenarioIkut.hargaJual, paramsTanpaXtra);
+    const ekstraUntungJikaHargaDisamakan =
+      untungJikaSamakanHargaIkut.untungBersih - skenarioIkut.labaBersihAktual;
+
+    compareResult.style.display = "block";
+    compareResult.classList.remove("error");
+
+    compareResult.innerHTML = `
+      <div class="metrics-grid" style="margin-bottom: 12px;">
+        <div class="price-highlight" style="margin-bottom: 0; padding: 12px;">
+          <div class="hint" style="margin-top: 0;">Harga Ideal (Ikut XTRA)</div>
+          <div style="font-size: 1.2rem; font-weight: 900; color: var(--accent-dark); font-variant-numeric: tabular-nums;">
+            ${formatRp(skenarioIkut.hargaJual)}
+          </div>
+          <div class="hint">Biaya XTRA: ${formatRp(skenarioIkut.biayaCashback + skenarioIkut.biayaGo)}</div>
+        </div>
+
+        <div class="price-highlight" style="margin-bottom: 0; padding: 12px;">
+          <div class="hint" style="margin-top: 0;">Harga Ideal (Tanpa XTRA)</div>
+          <div style="font-size: 1.2rem; font-weight: 900; color: var(--text); font-variant-numeric: tabular-nums;">
+            ${formatRp(skenarioTanpa.hargaJual)}
+          </div>
+          <div class="hint">Biaya XTRA: Rp 0</div>
+        </div>
+      </div>
+
+      <div class="breakdown-title">Ringkasan Selisih Skenario</div>
+      <div class="row-item">
+        <span>Selisih Harga Jual (Ikut vs Tanpa XTRA)</span>
+        <strong>${selisihHarga >= 0 ? "+" : ""}${formatRp(selisihHarga)}</strong>
+      </div>
+      <div class="row-item">
+        <span>Untung Jika Pakai Harga ${formatRp(skenarioIkut.hargaJual)} (Ikut XTRA)</span>
+        <strong>${formatRp(skenarioIkut.labaBersihAktual)}</strong>
+      </div>
+      <div class="row-item">
+        <span>Untung Jika Pakai Harga ${formatRp(skenarioIkut.hargaJual)} (Tanpa XTRA)</span>
+        <strong>${formatRp(untungJikaSamakanHargaIkut.untungBersih)}</strong>
+      </div>
+      <div class="row-item">
+        <span>Tambahan Untung Jika Tidak Ikut XTRA (Harga Sama)</span>
+        <strong>${ekstraUntungJikaHargaDisamakan >= 0 ? "+" : ""}${formatRp(ekstraUntungJikaHargaDisamakan)}</strong>
+      </div>
+    `;
+  }
+
   // Atur preset tarif admin toko
   storePreset.addEventListener("change", function () {
     const selected = storePreset.value;
@@ -51,23 +258,23 @@ document.addEventListener("DOMContentLoaded", function () {
     }
   });
 
-  // 1. Perhitungan Harga Jual Ideal (Forward / Reverse Markup)
+  // 1. Perhitungan Harga Jual Ideal
   calcForm.addEventListener("submit", function (e) {
     e.preventDefault();
 
-    const hpp = getNum("hpp");
-    const packing = getNum("packing");
-    const profit = getNum("profit");
-    const voucherRp = getNum("voucherRp");
-
-    const adminPct = getNum("adminPct") / 100;
-    const cashbackPct = getNum("cashbackPct") / 100;
-    const goPct = getNum("goPct") / 100;
-    const goCap = getNum("goCap");
-    const paymentPct = getNum("paymentPct") / 100;
-    const adsPct = getNum("adsPct") / 100;
-    const affiliatePct = getNum("affiliatePct") / 100;
-    const discountPct = getNum("discountPct") / 100;
+    const params = ambilInputSaatIni();
+    const {
+      hpp,
+      packing,
+      voucherRp,
+      adminPct,
+      cashbackPct,
+      goPct,
+      paymentPct,
+      adsPct,
+      affiliatePct,
+      discountPct
+    } = params;
 
     if (hpp <= 0) {
       resultBox.style.display = "block";
@@ -76,45 +283,28 @@ document.addEventListener("DOMContentLoaded", function () {
       return;
     }
 
-    const totalBiayaTetap = hpp + packing + profit + voucherRp;
-    const totalPctDenganGo = adminPct + cashbackPct + goPct + paymentPct + adsPct + affiliatePct;
-    const totalPctTanpaGo = adminPct + cashbackPct + paymentPct + adsPct + affiliatePct;
-
-    if (totalPctDenganGo >= 0.99 || totalPctTanpaGo >= 0.99) {
+    const hasil = hitungHargaIdeal(params);
+    if (hasil.error) {
       resultBox.style.display = "block";
       resultBox.classList.add("error");
-      resultBox.innerHTML = `<div class="hint">Total persentase potongan tidak boleh mencapai atau melebihi 99%.</div>`;
+      resultBox.innerHTML = `<div class="hint">${hasil.error}</div>`;
       return;
     }
 
-    // Hitung harga tanpa cap GO XTRA dulu
-    let hargaJual = totalBiayaTetap / (1 - totalPctDenganGo);
-
-    // Jika GO XTRA melebihi batas maksimal (goCap), hitung ulang dengan goCap sebagai biaya tetap
-    if (goCap > 0 && hargaJual * goPct > goCap) {
-      hargaJual = (totalBiayaTetap + goCap) / (1 - totalPctTanpaGo);
-    }
-
-    const biayaAdmin = hargaJual * adminPct;
-    const biayaCashback = hargaJual * cashbackPct;
-    const potonganGoRaw = hargaJual * goPct;
-    const biayaGo = goCap > 0 ? Math.min(potonganGoRaw, goCap) : potonganGoRaw;
-    const biayaPayment = hargaJual * paymentPct;
-    const biayaAds = hargaJual * adsPct;
-    const biayaAffiliate = hargaJual * affiliatePct;
-
-    const totalPotonganShopee = biayaAdmin + biayaCashback + biayaGo + biayaPayment;
-    const totalPemasaran = biayaAds + biayaAffiliate;
-    const labaBersihAktual =
-      hargaJual - hpp - packing - voucherRp - totalPotonganShopee - totalPemasaran;
-
-    const marginPersen = hargaJual > 0 ? (labaBersihAktual / hargaJual) * 100 : 0;
-
-    // BE ROAS = Harga Jual / Margin kontribusi sebelum iklan
-    const kontribusiSebelumAds =
-      hargaJual - hpp - packing - voucherRp - totalPotonganShopee - biayaAffiliate;
-    const beRoas =
-      kontribusiSebelumAds > 0 ? (hargaJual / kontribusiSebelumAds).toFixed(2) : null;
+    const {
+      hargaJual,
+      biayaAdmin,
+      biayaCashback,
+      biayaGo,
+      biayaPayment,
+      biayaAds,
+      biayaAffiliate,
+      totalPotonganShopee,
+      totalPemasaran,
+      labaBersihAktual,
+      marginPersen,
+      beRoas
+    } = hasil;
 
     let strikeHtml = "";
     let hargaCoretText = "";
@@ -168,9 +358,13 @@ document.addEventListener("DOMContentLoaded", function () {
       <button type="button" id="copySummaryBtn" class="btn-copy">Salin Ringkasan Hitungan</button>
     `;
 
-    // Otomatis isi input kalkulator balik sebagai referensi cepat
     if (actualPriceInput && !actualPriceInput.value) {
       actualPriceInput.value = Math.round(hargaJual);
+    }
+
+    // Perbarui perbandingan skenario XTRA otomatis bila sebelumnya sudah dibuka
+    if (compareResult && compareResult.style.display === "block") {
+      renderPerbandinganXtra(params);
     }
 
     const copyBtn = document.getElementById("copySummaryBtn");
@@ -197,20 +391,17 @@ document.addEventListener("DOMContentLoaded", function () {
     }
   });
 
-  // 2. Mode Kalkulator Balik: Cek Untung dari Harga Jual di Toko
+  // 2. Perbandingan Skenario Ikut XTRA vs Tidak Ikut XTRA
+  if (btnCompareXtra) {
+    btnCompareXtra.addEventListener("click", function () {
+      renderPerbandinganXtra(ambilInputSaatIni());
+    });
+  }
+
+  // 3. Mode Kalkulator Balik: Cek Untung dari Harga Jual di Toko
   btnReverseCalc.addEventListener("click", function () {
     const hargaJual = getNum("actualPrice");
-    const hpp = getNum("hpp");
-    const packing = getNum("packing");
-    const voucherRp = getNum("voucherRp");
-
-    const adminPct = getNum("adminPct") / 100;
-    const cashbackPct = getNum("cashbackPct") / 100;
-    const goPct = getNum("goPct") / 100;
-    const goCap = getNum("goCap");
-    const paymentPct = getNum("paymentPct") / 100;
-    const adsPct = getNum("adsPct") / 100;
-    const affiliatePct = getNum("affiliatePct") / 100;
+    const params = ambilInputSaatIni();
 
     if (hargaJual <= 0) {
       reverseResult.style.display = "block";
@@ -219,52 +410,28 @@ document.addEventListener("DOMContentLoaded", function () {
       return;
     }
 
-    const biayaAdmin = hargaJual * adminPct;
-    const biayaCashback = hargaJual * cashbackPct;
-    const potonganGoRaw = hargaJual * goPct;
-    const biayaGo = goCap > 0 ? Math.min(potonganGoRaw, goCap) : potonganGoRaw;
-    const biayaPayment = hargaJual * paymentPct;
-    const biayaAds = hargaJual * adsPct;
-    const biayaAffiliate = hargaJual * affiliatePct;
-
-    const totalPotonganSemua =
-      biayaAdmin + biayaCashback + biayaGo + biayaPayment + biayaAds + biayaAffiliate;
-
-    const untungBersih =
-      hargaJual - hpp - packing - voucherRp - totalPotonganSemua;
-
-    const marginPersen = hargaJual > 0 ? (untungBersih / hargaJual) * 100 : 0;
-
-    const kontribusiSebelumAds =
-      hargaJual -
-      hpp -
-      packing -
-      voucherRp -
-      (biayaAdmin + biayaCashback + biayaGo + biayaPayment + biayaAffiliate);
-
-    const beRoas =
-      kontribusiSebelumAds > 0 ? (hargaJual / kontribusiSebelumAds).toFixed(2) : null;
+    const balik = hitungUntungDariHarga(hargaJual, params);
 
     reverseResult.style.display = "block";
-    reverseResult.classList.toggle("error", untungBersih < 0);
+    reverseResult.classList.toggle("error", balik.untungBersih < 0);
 
     reverseResult.innerHTML = `
       <div class="price-highlight">
         <div>Estimasi Untung Bersih</div>
-        <div class="price-big">${formatRp(untungBersih)}</div>
+        <div class="price-big">${formatRp(balik.untungBersih)}</div>
         <div class="strike-info">
-          Margin: <strong>${marginPersen.toFixed(1)}%</strong> ·
-          BE ROAS: <strong>${beRoas ? beRoas + "x" : "Tidak tercapai"}</strong>
+          Margin: <strong>${balik.marginPersen.toFixed(1)}%</strong> ·
+          BE ROAS: <strong>${balik.beRoas ? balik.beRoas + "x" : "Tidak tercapai"}</strong>
         </div>
       </div>
 
       <div class="breakdown-title">Ringkasan Potongan dari Harga ${formatRp(hargaJual)}</div>
-      <div class="row-item"><span>HPP &amp; Packing</span><strong>${formatRp(hpp + packing)}</strong></div>
-      <div class="row-item"><span>Voucher Toko</span><strong>${formatRp(voucherRp)}</strong></div>
-      <div class="row-item"><span>Biaya Admin &amp; Pembayaran</span><strong>${formatRp(biayaAdmin + biayaPayment)}</strong></div>
-      <div class="row-item"><span>Cashback &amp; Gratis Ongkir XTRA</span><strong>${formatRp(biayaCashback + biayaGo)}</strong></div>
-      <div class="row-item"><span>Iklan &amp; Affiliate</span><strong>${formatRp(biayaAds + biayaAffiliate)}</strong></div>
-      <div class="row-item"><span>Laba Bersih Akhir</span><strong>${formatRp(untungBersih)}</strong></div>
+      <div class="row-item"><span>HPP &amp; Packing</span><strong>${formatRp(params.hpp + params.packing)}</strong></div>
+      <div class="row-item"><span>Voucher Toko</span><strong>${formatRp(params.voucherRp)}</strong></div>
+      <div class="row-item"><span>Biaya Admin &amp; Pembayaran</span><strong>${formatRp(balik.biayaAdmin + balik.biayaPayment)}</strong></div>
+      <div class="row-item"><span>Cashback &amp; Gratis Ongkir XTRA</span><strong>${formatRp(balik.biayaCashback + balik.biayaGo)}</strong></div>
+      <div class="row-item"><span>Iklan &amp; Affiliate</span><strong>${formatRp(balik.biayaAds + balik.biayaAffiliate)}</strong></div>
+      <div class="row-item"><span>Laba Bersih Akhir</span><strong>${formatRp(balik.untungBersih)}</strong></div>
     `;
   });
 
@@ -274,6 +441,10 @@ document.addEventListener("DOMContentLoaded", function () {
     customAdminWrapper.style.display = "none";
     resultBox.style.display = "none";
     resultBox.innerHTML = "";
+    if (compareResult) {
+      compareResult.style.display = "none";
+      compareResult.innerHTML = "";
+    }
     if (actualPriceInput) actualPriceInput.value = "";
     reverseResult.style.display = "none";
     reverseResult.innerHTML = "";
