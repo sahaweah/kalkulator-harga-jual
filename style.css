@@ -327,7 +327,16 @@ button {
   font-variant-numeric: tabular-nums;
 }
 
-/* Artikel Panduan */
+/* Kotak Contoh & Panduan */
+.example-box {
+  background: var(--surface-alt);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--line-strong);
+  border-radius: 6px;
+  padding: 11px 12px;
+  margin-bottom: 10px;
+}
+
 article.card h2.section-title {
   margin-top: 0;
 }
@@ -343,4 +352,14 @@ article.card ol {
 
 article.card li + li {
   margin-top: 3px;
+}
+
+/* Footer Copyright */
+.site-footer {
+  margin-top: 16px;
+  padding: 12px 4px 8px;
+  border-top: 1px solid var(--line);
+  font-size: 0.78rem;
+  color: var(--muted);
+  text-align: center;
 }
