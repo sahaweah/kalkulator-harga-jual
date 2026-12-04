@@ -2,6 +2,7 @@
   --bg: #f4f4f1;
   --surface: #ffffff;
   --surface-alt: #fafaf8;
+  --text: #18181b;
   --ink: #18181b;
   --muted: #52525b;
   --line: #d4d4d8;
@@ -9,6 +10,7 @@
   --accent: #ea580c;
   --accent-dark: #c2410c;
   --accent-tint: #fff7ed;
+  --accent-soft: #fff7ed;
   --ink-btn: #18181b;
   --radius: 8px;
 }
@@ -241,7 +243,7 @@ button {
   background: #27272a;
 }
 
-/* Kotak Hasil & Artikel */
+/* Kotak Hasil & Rincian */
 .result-box {
   line-height: 1.5;
 }
@@ -250,6 +252,82 @@ button {
   display: none;
 }
 
+.result-box.error {
+  border-color: #fca5a5;
+  background: #fef2f2;
+}
+
+.result-box.error .hint {
+  color: #991b1b;
+  font-weight: 600;
+}
+
+.price-highlight {
+  background: var(--surface-alt);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  border-radius: 6px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+}
+
+.price-big {
+  font-size: 1.5rem;
+  font-weight: 900;
+  line-height: 1.2;
+  color: var(--accent-dark);
+  margin-top: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.strike-info {
+  margin-top: 6px;
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+
+.metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.breakdown-title {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--ink);
+  margin-top: 12px;
+  margin-bottom: 6px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid #ecece8;
+}
+
+.row-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 7px 0;
+  border-bottom: 1px dashed #e4e4e7;
+  font-size: 0.86rem;
+}
+
+.row-item:last-child {
+  border-bottom: none;
+}
+
+.row-item span {
+  color: var(--muted);
+}
+
+.row-item strong {
+  color: var(--ink);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Artikel Panduan */
 article.card h2.section-title {
   margin-top: 0;
 }
